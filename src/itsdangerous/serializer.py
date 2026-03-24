@@ -34,7 +34,7 @@ def is_text_serializer(
     serializer: _PDataSerializer[t.Any],
 ) -> te.TypeGuard[_PDataSerializer[str]]:
     """Checks whether a serializer generates text or binary."""
-    return isinstance(serializer.dumps({}), str)
+    pass
 
 
 class Serializer(t.Generic[_TSerialized]):
@@ -238,7 +238,7 @@ class Serializer(t.Generic[_TSerialized]):
         """The newest (last) entry in the :attr:`secret_keys` list. This
         is for compatibility from before key rotation support was added.
         """
-        return self.secret_keys[-1]
+        pass
 
     def load_payload(
         self, payload: bytes, serializer: _PDataSerializer[t.Any] | None = None
@@ -249,81 +249,40 @@ class Serializer(t.Generic[_TSerialized]):
         stored on the class. The encoded ``payload`` should always be
         bytes.
         """
-        if serializer is None:
-            use_serializer = self.serializer
-            is_text = self.is_text_serializer
-        else:
-            use_serializer = serializer
-            is_text = is_text_serializer(serializer)
-
-        try:
-            if is_text:
-                return use_serializer.loads(payload.decode("utf-8"))  # type: ignore[arg-type]
-
-            return use_serializer.loads(payload)  # type: ignore[arg-type]
-        except Exception as e:
-            raise BadPayload(
-                "Could not load the payload because an exception"
-                " occurred on unserializing the data.",
-                original_error=e,
-            ) from e
+        pass
 
     def dump_payload(self, obj: t.Any) -> bytes:
         """Dumps the encoded object. The return value is always bytes.
         If the internal serializer returns text, the value will be
         encoded as UTF-8.
         """
-        return want_bytes(self.serializer.dumps(obj, **self.serializer_kwargs))
+        pass
 
     def make_signer(self, salt: str | bytes | None = None) -> Signer:
         """Creates a new instance of the signer to be used. The default
         implementation uses the :class:`.Signer` base class.
         """
-        if salt is None:
-            salt = self.salt
-
-        return self.signer(self.secret_keys, salt=salt, **self.signer_kwargs)
+        pass
 
     def iter_unsigners(self, salt: str | bytes | None = None) -> cabc.Iterator[Signer]:
         """Iterates over all signers to be tried for unsigning. Starts
         with the configured signer, then constructs each signer
         specified in ``fallback_signers``.
         """
-        if salt is None:
-            salt = self.salt
-
-        yield self.make_signer(salt)
-
-        for fallback in self.fallback_signers:
-            if isinstance(fallback, dict):
-                kwargs = fallback
-                fallback = self.signer
-            elif isinstance(fallback, tuple):
-                fallback, kwargs = fallback
-            else:
-                kwargs = self.signer_kwargs
-
-            for secret_key in self.secret_keys:
-                yield fallback(secret_key, salt=salt, **kwargs)
+        pass
 
     def dumps(self, obj: t.Any, salt: str | bytes | None = None) -> _TSerialized:
         """Returns a signed string serialized with the internal
         serializer. The return value can be either a byte or unicode
         string depending on the format of the internal serializer.
         """
-        payload = want_bytes(self.dump_payload(obj))
-        rv = self.make_signer(salt).sign(payload)
-
-        if self.is_text_serializer:
-            return rv.decode("utf-8")  # type: ignore[return-value]
-
-        return rv  # type: ignore[return-value]
+        pass
 
     def dump(self, obj: t.Any, f: t.IO[t.Any], salt: str | bytes | None = None) -> None:
         """Like :meth:`dumps` but dumps into a file. The file handle has
         to be compatible with what the internal serializer expects.
         """
-        f.write(self.dumps(obj, salt))
+        pass
 
     def loads(
         self, s: str | bytes, salt: str | bytes | None = None, **kwargs: t.Any
@@ -331,20 +290,11 @@ class Serializer(t.Generic[_TSerialized]):
         """Reverse of :meth:`dumps`. Raises :exc:`.BadSignature` if the
         signature validation fails.
         """
-        s = want_bytes(s)
-        last_exception = None
-
-        for signer in self.iter_unsigners(salt):
-            try:
-                return self.load_payload(signer.unsign(s))
-            except BadSignature as err:
-                last_exception = err
-
-        raise t.cast(BadSignature, last_exception)
+        pass
 
     def load(self, f: t.IO[t.Any], salt: str | bytes | None = None) -> t.Any:
         """Like :meth:`loads` but loads from a file."""
-        return self.loads(f.read(), salt)
+        pass
 
     def loads_unsafe(
         self, s: str | bytes, salt: str | bytes | None = None
@@ -362,7 +312,7 @@ class Serializer(t.Generic[_TSerialized]):
 
         .. versionadded:: 0.15
         """
-        return self._loads_unsafe_impl(s, salt)
+        pass
 
     def _loads_unsafe_impl(
         self,
@@ -374,25 +324,7 @@ class Serializer(t.Generic[_TSerialized]):
         """Low level helper function to implement :meth:`loads_unsafe`
         in serializer subclasses.
         """
-        if load_kwargs is None:
-            load_kwargs = {}
-
-        try:
-            return True, self.loads(s, salt=salt, **load_kwargs)
-        except BadSignature as e:
-            if e.payload is None:
-                return False, None
-
-            if load_payload_kwargs is None:
-                load_payload_kwargs = {}
-
-            try:
-                return (
-                    False,
-                    self.load_payload(e.payload, **load_payload_kwargs),
-                )
-            except BadPayload:
-                return False, None
+        pass
 
     def load_unsafe(
         self, f: t.IO[t.Any], salt: str | bytes | None = None
@@ -401,4 +333,4 @@ class Serializer(t.Generic[_TSerialized]):
 
         .. versionadded:: 0.15
         """
-        return self.loads_unsafe(f.read(), salt=salt)
+        pass
